@@ -14,9 +14,10 @@ public extension View {
         }, set: {
 			print("What'sNewKit - Setting isPresented from", isPresented.wrappedValue, "to", $0)
             isPresented.wrappedValue = $0
-            if $0 { } else {
-                //whatsNew.wrappedValue = nil
-            }
+//            guard $0 else {
+//                whatsNew.wrappedValue = nil
+//			      return
+//            }
         })
         return self.modifier(
             WhatsNewSheetViewModifier(
@@ -63,8 +64,23 @@ private struct WhatsNewSheetViewModifier: ViewModifier {
             WhatsNewView(
                 whatsNew: whatsNew,
                 layout: self.layout
-            )
-        }
+			)
+#if os(macOS)
+			.frame(minWidth: 500, minHeight: 300)
+			.if { sheet in
+				Group {
+					if #available(macOS 15, *) {
+						sheet
+							.presentationSizing(.fitted)
+					} else {
+						sheet
+					}
+				}
+			}
+#else
+			.presentationDetents([.large])
+#endif
+		}
     }
 }
 

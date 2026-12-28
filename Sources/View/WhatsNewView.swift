@@ -38,100 +38,112 @@ public struct WhatsNewView: View {
         NavigationStack {
             // Content ScrollView
             if #available(iOS 18.0, macOS 15, *) {
-                ScrollView(
-                    .vertical,
-                    showsIndicators: self.layout.showsScrollViewIndicators
-                ) {
-                    //                // Content Stack
-                    LazyVStack(
-                        spacing: self.layout.contentSpacing
-                    ) {
-                        // Title
-#if os(iOS) && !targetEnvironment(macCatalyst)
-#else
-                        self.title
-                            .frame(maxWidth: .infinity)
+				VStack {
+#if !os(iOS)
+					var isScrolled: Bool {
+						if let groupIndex, top == whatsNew.featureGroups[groupIndex].features.first?.id {
+							return false
+						}
+						return true
+					}
+					self.title
+						.transition(.scale)
+						.padding(.top)
+						.padding(.bottom, 0)
+						.scaleEffect(isScrolled ? CGSize(width: 0.5, height: 0.5) : CGSize(width: 1, height: 1))
+						.animation(.bouncy, value: isScrolled)
 #endif
-                        // Feature List
-                        LazyVStack(
-                            alignment: .leading,
-                            spacing: self.layout.featureListSpacing
-                        ) {
-                            // Feature
-                            ForEach(self.whatsNew.selectedFeature?.features ?? Array<WhatsNew.WhatsNewFeature>(), id: \.id) { feature in
-                                VStack {
-                                    switch feature {
-                                    case .default(let feature):
-                                        FeatureView(feature: feature)
-                                    case .custom(let custom):
-                                        if custom.useDefaultStyling {
-                                            custom.viewBuilder()
-                                                .multilineTextAlignment(.leading)
-                                                .environment(\.whatsNewLayout, self.layout)
-                                        } else {
-                                            custom.viewBuilder()
-                                        }
-                                    }
-                                }
-                                .accessibilityElement(children: .combine)
-                                .frame(maxWidth: .infinity)
-                                .id(feature.id)
-                            }
-                            
-                        }
-                        .scrollTargetLayout()
-                        .modifier(FeaturesPadding())
-                        .padding(self.layout.featureListPadding)
-                    }
-                    .padding(.top, 40)
-                    .padding(.horizontal)
-                    //.padding(self.layout.contentPadding)
+					ScrollView(
+						.vertical,
+						showsIndicators: self.layout.showsScrollViewIndicators
+					) {
+						//                // Content Stack
+						LazyVStack(
+							spacing: self.layout.contentSpacing
+						) {
+							// Title
+							// Feature List
+							LazyVStack(
+								alignment: .leading,
+								spacing: self.layout.featureListSpacing
+							) {
+								// Feature
+								ForEach(self.whatsNew.selectedFeature?.features ?? Array<WhatsNew.WhatsNewFeature>(), id: \.id) { feature in
+									VStack {
+										switch feature {
+										case .default(let feature):
+											FeatureView(feature: feature)
+										case .custom(let custom):
+											if custom.useDefaultStyling {
+												custom.viewBuilder()
+													.multilineTextAlignment(.leading)
+													.environment(\.whatsNewLayout, self.layout)
+											} else {
+												custom.viewBuilder()
+											}
+										}
+									}
+									.accessibilityElement(children: .combine)
+									.frame(maxWidth: .infinity)
+									.id(feature.id)
+								}
+								
+							}
+							.scrollTargetLayout()
+							.modifier(FeaturesPadding())
+							.padding(self.layout.featureListPadding)
+						}
+						.padding(.top, 40)
+						.padding(.horizontal)
+						//.padding(self.layout.contentPadding)
 #if targetEnvironment(macCatalyst)
-                    // Stupid that this is needed for scroll view to work
-                    .background {
-                        Color(.systemBackground)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    }
+						// Stupid that this is needed for scroll view to work
+						.background {
+							Color(.systemBackground)
+								.frame(maxWidth: .infinity, maxHeight: .infinity)
+						}
 #endif
 #if os(iOS) && !targetEnvironment(macCatalyst)
-                    .toolbar {
-                        var isScrolled: Bool {
-                            if let groupIndex, top == whatsNew.featureGroups[groupIndex].features.first?.id {
-                                return false
-                            }
-                            return true
-                        }
-                        ToolbarItem(placement: .title, content: {
-                            self.title
-                                .padding(.top, isScrolled ? 20 : 40)
-                                .transition(.scale)
-                                .scaleEffect(isScrolled ? CGSize(width: 0.5, height: 0.5) : CGSize(width: 1, height: 1))
-                                .animation(.bouncy, value: isScrolled)
-                            //.frame(maxWidth: .infinity)
-                        })
-                    }
-                    .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-                    .toolbarTitleDisplayMode(.inlineLarge)
+						.toolbar {
+							var isScrolled: Bool {
+								if let groupIndex, top == whatsNew.featureGroups[groupIndex].features.first?.id {
+									return false
+								}
+								return true
+							}
+							
+							ToolbarItem(placement: .title, content: {
+								self.title
+									.padding(.top, isScrolled ? 20 : 40)
+									.transition(.scale)
+									.scaleEffect(isScrolled ? CGSize(width: 0.5, height: 0.5) : CGSize(width: 1, height: 1))
+									.animation(.bouncy, value: isScrolled)
+								//.frame(maxWidth: .infinity)
+							})
+						}
+						.toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+						.toolbarTitleDisplayMode(.inlineLarge)
 #endif
-                    // ScrollView bottom content inset
-                    Color.clear
-                        .padding(
-                            .bottom,
-                            self.layout.scrollViewBottomContentInset
-                        )
-                }
-                .onScrollTargetVisibilityChange(idType: UUID.self, { visible in
-                    let newTop = visible.first
-                    guard newTop != top else { return }
-                    withAnimation {
-                        top = newTop
-                    }
-                })
+						// ScrollView bottom content inset
+						Color.clear
+							.padding(
+								.bottom,
+								self.layout.scrollViewBottomContentInset
+							)
+					}
+					.onScrollTargetVisibilityChange(idType: UUID.self, { visible in
+						let newTop = visible.first
+						guard newTop != top else { return }
+						withAnimation {
+							top = newTop
+						}
+					})
 #if targetEnvironment(macCatalyst)
-                .background {
-                    Color(.systemBackground)
-                }
+					.background {
+						Color(.systemBackground)
+					}
 #endif
+				}
                 .overlay(alignment: .bottom) {
                     // Footer
                     if #available(iOS 26, macOS 26, *) {
